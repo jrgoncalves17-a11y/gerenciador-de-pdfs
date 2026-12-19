@@ -422,7 +422,17 @@ async function buildPdf(list){
   return out.save();
 }
 async function save(filename, data){
-  if (!dl){ toast('O download não está disponível nesta visualização. Abra a página no claude.ai para baixar.', 6000); return false; }
+  if (!dl && !window.claude){
+    // Arquivo aberto direto no navegador: download comum
+    const type = /\.zip$/i.test(filename) ? 'application/zip' : 'application/pdf';
+    const url = URL.createObjectURL(data instanceof Blob ? data : new Blob([data], {type}));
+    const a = document.createElement('a'); a.href = url; a.download = filename;
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    toast(`Baixado: ${filename} (veja na pasta Downloads).`);
+    return true;
+  }
+  if (!dl){ toast('O download não está disponível nesta visualização. Abra a página no claude.ai ou baixe o arquivo HTML e abra no computador.', 6000); return false; }
   try { await dl.save({filename, data}); return true; }
   catch (e){
     const m = {declined: 'Download cancelado.', rate_limited: 'Aguarde um instante e tente de novo.', host_unavailable: 'Este app não salva arquivos. Abra no navegador ou no computador.'}[e?.code];
